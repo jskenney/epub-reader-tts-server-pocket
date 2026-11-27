@@ -70,7 +70,7 @@ services:
       # The path your web server serves the studio at. Set to "" to open it directly on port 7861.
       STUDIO_ROOT_PATH: ${STUDIO_ROOT_PATH:-/tts-studio}
       # The models to make browser voices for (the reader's in-browser Pocket bundles); "" for none.
-      POCKET_BROWSER_BUNDLES: ${POCKET_BROWSER_BUNDLES-english_2026-04,german,italian,portuguese,spanish,french}
+      POCKET_BROWSER_BUNDLES: ${POCKET_BROWSER_BUNDLES-english_2026-04,german,italian,portuguese,spanish,french_24l}
     ports:
       - "7861:7861"
     volumes:

@@ -160,7 +160,7 @@ the studio and `make-voice.sh export` use it to make [browser voices](#get-voice
 |---|---|---|---|---|
 | `ref_audio` | file | or `speaker_id` | none | A clip of the voice. Needs voice cloning, or a matching voice in the voices folder, exactly as for speech ([Without voice cloning](#without-voice-cloning)). |
 | `speaker_id` | string | with no clip | none | A catalog voice: its own state for the model (no cloning needed). |
-| `model` | string | no | the `language`'s model | The Pocket model to make the state for: a browser bundle's (`english_2026-04`, `german`, `italian`, `portuguese`, `spanish`, `french`) or any other Pocket model (`english_2026-10`, `dutch`, `german_24l`, …). Loaded for the request if it isn't (the first time, downloaded). |
+| `model` | string | no | the `language`'s model | The Pocket model to make the state for: a browser bundle's (`english_2026-04`, `german`, `italian`, `portuguese`, `spanish`, `french_24l`) or any other Pocket model (`english_2026-10`, `dutch`, `german_24l`, …). Loaded for the request if it isn't (the first time, downloaded). |
 | `language` | string | no | `en` | Used only without `model`: its model (`POCKET_MODEL_<LANG>`). |
 | `name` | string | no | `voice` | The record's name in the file (1–200 bytes). The studio uses the voice's id. |
 | `ref_text` | string | no | | Accepted and not used. |
@@ -291,7 +291,7 @@ makes its cached speech be made again. 404 if the file isn't there.
 A browser voice: the voice `<id>`'s state for the Pocket model `<model>`, as a one-voice [PTVB1](#the-ptvb1-format)
 file whose record is named `<id>` (about 7 MB), made by [`/v1/voice-export`](#post-v1voice-export). The studio writes
 one per model in `POCKET_BROWSER_BUNDLES` (by default the reader's in-browser bundles: `english_2026-04`, `german`,
-`italian`, `portuguese`, `spanish`, `french`) when a voice is saved, or on **Make browser voices**, and deletes them
+`italian`, `portuguese`, `spanish`, `french_24l`) when a voice is saved, or on **Make browser voices**, and deletes them
 with the voice. Listed in the voice's `pocket` field; served as static files (`application/octet-stream`).
 
 The reader doesn't fetch them yet (README, "Browser voices").

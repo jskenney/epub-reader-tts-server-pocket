@@ -20,12 +20,12 @@
 #   TTS_URL      the voice server's API, for example http://tts-host:7860 (needed for list, builtin and export; clip makes browser voices when it is set)
 #   VOICE_SEED   default 42
 #   POCKET_BROWSER_BUNDLES   the models to make browser voices for (default
-#                english_2026-04,german,italian,portuguese,spanish,french; empty: none)
+#                english_2026-04,german,italian,portuguese,spanish,french_24l; empty: none)
 set -euo pipefail
 API=${TTS_URL:-}
 SEED=${VOICE_SEED:-42}
 DEST=${VOICES_DIR:-./tts-voices}
-BUNDLES=${POCKET_BROWSER_BUNDLES-english_2026-04,german,italian,portuguese,spanish,french}
+BUNDLES=${POCKET_BROWSER_BUNDLES-english_2026-04,german,italian,portuguese,spanish,french_24l}
 SAMPLE_TEXT="The old house stood at the end of the lane, its windows catching the last of the evening light."   # (a clip of 3-10 s)
 
 usage() { sed -n '2,25p' "$0" >&2; exit 2; }

@@ -173,8 +173,8 @@ a voice's browser voices (set `TTS_URL`).
 
 The reader's in-browser **Pocket** voice (pocket-tts-js, ONNX models from
 [vlapky/pocket-tts-onnx](https://huggingface.co/vlapky/pocket-tts-onnx)) runs Pocket in the reader's own browser,
-with no server. Its model bundles (`english_2026-04`, `german`, `italian`, `portuguese`, `spanish`, and `french`,
-which ships no voices of its own) each come with 8 built-in voices, in a `voices.bin` file. A browser voice is one of
+with no server. Its model bundles (`english_2026-04`, `german`, `italian`, `portuguese`, `spanish`, and `french_24l`,
+French's 24-layer model, which ships no voices of its own and is about four times larger) each come with 8 built-in voices, in a `voices.bin` file. A browser voice is one of
 your voices in that file's format, so the browser can speak in it too.
 
 | | |
@@ -183,7 +183,7 @@ your voices in that file's format, so the browser can speak in it too.
 | Where | `tts-voices/pocket/<model>/<voice id>.ptvb`, one per model in `POCKET_BROWSER_BUNDLES` (default all six), served at `/tts-voices/pocket/…`. |
 | Listed | In the voice's entry in `voices.json`: `"pocket": {"english_2026-04": "pocket/english_2026-04/narrator.ptvb", …}`. Other readers and servers ignore the field. |
 | Merged | All of a model's browser voices in one file, `tts-voices/pocket/<model>/voices.bin`, in the order of `voices.json`, each record named `site:<voice id>`. The studio makes it again whenever a voice is saved, deleted, reordered or exported (only for a model whose voices changed; `pocket/<model>/index.json` keeps what it was made from). This is the file the reader loads. |
-| Size | About 7 MB per voice per model for a 10 s clip (it grows with the clip's length), so about 40 MB per voice for all six. |
+| Size | About 7 MB per voice per model for a 10 s clip (it grows with the clip's length); about 28 MB for `french_24l` (24 layers); so about 60 MB per voice for all six. |
 | Made from | A catalog voice: the catalog voice itself (no token needed). A clip: by cloning it, which needs the gated weights (`HF_TOKEN`). |
 
 A state belongs to one model: a browser voice for `english_2026-04` works only with that model, in the browser and on
@@ -210,11 +210,11 @@ Everything has a working default. Set the `docker-compose.yml` values in a `.env
 | Setting | Default | What |
 |---|---|---|
 | `HF_TOKEN` | (none) | A Hugging Face token whose account has accepted [kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts)'s terms: voice cloning. |
-| `POCKET_MODEL_EN`, `_DE`, `_FR`, `_ES`, `_IT`, `_PT`, `_NL` | `english_2026-04`, `german`, `french`, `spanish`, `italian`, `portuguese`, `dutch` | The model for each language. Others: `english_2026-10` (Pocket's newest English), and `german_24l` and the like (24 layers: better, slower). Browser voices made for one model don't work with another. |
+| `POCKET_MODEL_EN`, `_DE`, `_FR`, `_ES`, `_IT`, `_PT`, `_NL` | `english_2026-04`, `german`, `french`, `spanish`, `italian`, `portuguese`, `dutch` | The model for each language. Others: `english_2026-10` (Pocket's newest English), and `german_24l` and the like (24 layers: better, slower). Browser voices made for one model don't work with another: the browser's French model is `french_24l`, so set `POCKET_MODEL_FR=french_24l` for the server to speak French site voices without a token. |
 | `POCKET_MAX_MODELS` | `2` | Language models kept loaded at once (each about 450 MB of memory); the least recently used goes. |
 | `POCKET_DEVICE` | `cpu` | `cuda` with the CUDA build ([On an NVIDIA GPU](#on-an-nvidia-gpu)). |
 | `POCKET_THREADS` | PyTorch's choice | PyTorch's CPU threads. |
-| `POCKET_BROWSER_BUNDLES` | `english_2026-04,german,italian,portuguese,spanish,french` | The models the studio makes browser voices for; empty for none. |
+| `POCKET_BROWSER_BUNDLES` | `english_2026-04,german,italian,portuguese,spanish,french_24l` | The models the studio makes browser voices for; empty for none. |
 | `DEFAULT_LANGUAGE` | `en` | When a request names no language; its model is loaded at startup. |
 | `HF_HUB_DISABLE_XET` | (off) | `1` if downloads from the Hub stall. |
 | `POCKET_MODELS_DIR` | `./models` | Where the weights are kept. |

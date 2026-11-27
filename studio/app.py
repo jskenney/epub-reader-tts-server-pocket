@@ -18,7 +18,7 @@ on the host (see docker-compose.yml).
 Environment:
   TTS_URL            the voice server's API, the pocket service (default http://pocket:7860)
   POCKET_BROWSER_BUNDLES   the models to make browser voices for, comma-separated (default the browser's
-                     bundles: english_2026-04,german,italian,portuguese,spanish,french; empty: none)
+                     bundles: english_2026-04,german,italian,portuguese,spanish,french_24l; empty: none)
   VOICES_DIR         where voices are stored (default /data/voices)
   SOURCES_DIR        where uploaded long recordings are kept until deleted (default /data/sources)
   ASR_URL            the speech-to-text service (default http://asr:7862)
@@ -56,7 +56,7 @@ PORT = int(os.environ.get("STUDIO_PORT", "7861"))
 SOURCES = Path(os.environ.get("SOURCES_DIR", "/data/sources"))
 ASR = os.environ.get("ASR_URL", "http://asr:7862").rstrip("/")
 BUNDLES = [b.strip() for b in os.environ.get(
-    "POCKET_BROWSER_BUNDLES", "english_2026-04,german,italian,portuguese,spanish,french").split(",") if b.strip()]
+    "POCKET_BROWSER_BUNDLES", "english_2026-04,german,italian,portuguese,spanish,french_24l").split(",") if b.strip()]
 MANIFEST = VOICES / "voices.json"
 WORK = Path(tempfile.mkdtemp(prefix="studio-"))
 VOICES.mkdir(parents=True, exist_ok=True)
