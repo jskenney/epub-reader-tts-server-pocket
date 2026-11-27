@@ -30,6 +30,7 @@ Environment:
 
 import functools
 import json
+import struct
 import mimetypes
 import os
 import re
@@ -90,6 +91,7 @@ def save_voices(voices: list[dict]) -> None:
     tmp = MANIFEST.with_suffix(".json.tmp")
     tmp.write_text(json.dumps({"voices": voices}, indent=2, ensure_ascii=False) + "\n", "utf-8")
     tmp.replace(MANIFEST)
+    write_merged(voices)
 
 
 def voice_choices() -> list[tuple[str, str]]:
@@ -356,6 +358,68 @@ def remove_exports(voice: dict) -> None:
         path = (VOICES / str(rel)).resolve()
         if rel not in used and path.is_relative_to(root / "pocket") and path.suffix == ".ptvb":
             path.unlink(missing_ok=True)
+    write_merged()
+
+
+# ---------- merged browser voices ----------
+# For each model, every saved voice's browser voice in one PTVB1 file, pocket/<model>/voices.bin, in the order of
+# voices.json, each record named "site:<id>" (so a voice can't take a built-in voice's name). The reader adds these
+# records to the bundle's own voices.bin and lists the voices by their voices.json names. Made again whenever a voice
+# is saved, deleted, reordered or exported, but only for a model whose voices or files changed (pocket/<model>/
+# index.json keeps what it was made from).
+
+def ptvb_records(data: bytes, name: str) -> tuple[int, bytes]:
+    """A PTVB1 file's records, the first one renamed: (count, bytes after the header)."""
+    if data[:5] != b"PTVB1":
+        raise ValueError("not a PTVB1 file")
+    count = struct.unpack_from("<I", data, 5)[0]
+    if count < 1:
+        return 0, b""
+    old = struct.unpack_from("<H", data, 9)[0]
+    nb = name.encode("utf-8")
+    return count, struct.pack("<H", len(nb)) + nb + data[11 + old:]
+
+
+def write_merged(voices: list[dict] | None = None) -> None:
+    voices = load_voices() if voices is None else voices
+    bundles = set(BUNDLES) | {b for v in voices if isinstance(v.get("pocket"), dict) for b in v["pocket"]}
+    for bundle in sorted(b for b in bundles if BUNDLE_RE.match(b)):
+        members = []
+        for v in voices:
+            rel = (v.get("pocket") or {}).get(bundle) if isinstance(v.get("pocket"), dict) else None
+            path = VOICES / str(rel) if rel else None
+            if path and path.is_file() and path.resolve().is_relative_to((VOICES / "pocket").resolve()):
+                st = path.stat()
+                members.append((v["id"], str(rel), st.st_size, st.st_mtime_ns))
+        folder = VOICES / "pocket" / bundle
+        index, merged = folder / "index.json", folder / "voices.bin"
+        sig = {"voices": [list(m) for m in members]}
+        try:
+            if merged.is_file() == bool(members) and json.loads(index.read_text("utf-8")) == sig:
+                continue
+        except (OSError, ValueError):
+            pass
+        if not members:
+            merged.unlink(missing_ok=True)
+            index.unlink(missing_ok=True)
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = merged.with_suffix(".bin.tmp")
+        n = 0
+        with open(tmp, "wb") as out:
+            out.write(b"PTVB1" + struct.pack("<I", 0))
+            for vid, rel, _, _ in members:
+                try:
+                    count, body = ptvb_records((VOICES / rel).read_bytes(), f"site:{vid}")
+                except (OSError, ValueError, struct.error):
+                    continue
+                if count == 1:
+                    out.write(body)
+                    n += 1
+            out.seek(5)
+            out.write(struct.pack("<I", n))
+        tmp.replace(merged)
+        index.write_text(json.dumps(sig) + "\n", "utf-8")
 
 
 def exports_line(voice: dict) -> str:

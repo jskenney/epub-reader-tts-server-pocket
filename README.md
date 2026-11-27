@@ -182,6 +182,7 @@ your voices in that file's format, so the browser can speak in it too.
 | What | A voice's state (the model's memory after hearing the clip: its attention cache) for one model, as a one-voice PTVB1 file (the `voices.bin` format; [API.md](API.md#the-ptvb1-format)). |
 | Where | `tts-voices/pocket/<model>/<voice id>.ptvb`, one per model in `POCKET_BROWSER_BUNDLES` (default all six), served at `/tts-voices/pocket/…`. |
 | Listed | In the voice's entry in `voices.json`: `"pocket": {"english_2026-04": "pocket/english_2026-04/narrator.ptvb", …}`. Other readers and servers ignore the field. |
+| Merged | All of a model's browser voices in one file, `tts-voices/pocket/<model>/voices.bin`, in the order of `voices.json`, each record named `site:<voice id>`. The studio makes it again whenever a voice is saved, deleted, reordered or exported (only for a model whose voices changed; `pocket/<model>/index.json` keeps what it was made from). This is the file the reader loads. |
 | Size | About 7 MB per voice per model for a 10 s clip (it grows with the clip's length), so about 40 MB per voice for all six. |
 | Made from | A catalog voice: the catalog voice itself (no token needed). A clip: by cloning it, which needs the gated weights (`HF_TOKEN`). |
 
@@ -194,12 +195,13 @@ that model to `POCKET_BROWSER_BUNDLES` so the studio makes states for it too.
 A browser voice made here was checked in pocket-tts-js 0.1.0 (the reader's version) with the `english_2026-04`
 bundle, full precision and int8: Whisper transcribed what it said word for word.
 
-**The reader doesn't use them yet.** The reader's Pocket voice offers only its bundle's 8 built-in voices. Using the
-site's voices needs a change in epub-reader (a follow-up): read `/tts-voices/voices.json`, take the `.ptvb` files
-listed for the bundle in use (`voice.pocket[bundle]`), merge them with the bundle's own `voices.bin` (PTVB1 files merge
-by adding their voice counts and appending the records after the 9-byte header), pass the result to pocket-tts-js's
-`init` as `voicesUrl` (a blob URL), and list those voices by their `name` from `voices.json` (each record is named by
-the voice's id). Until then they cost only disk space.
+**In the reader** (epub-reader with site voices for Pocket): when the in-browser Pocket voice loads a model, the
+reader reads `/tts-voices/voices.json`; if a voice lists a browser voice for that model, it fetches
+`/tts-voices/pocket/<model>/voices.bin`, adds its records to the bundle's own `voices.bin` and gives the engine the
+result. The site's voices then appear in the Pocket voice list after the 8 built-in ones, by their names. A site with
+French browser voices also gets Pocket for French books, whose bundle has no voices of its own. The merged file is
+checked again each time the model loads (it is revalidated, not downloaded again, when it hasn't changed), and saved
+speech made with a site voice is made again when the file changes.
 
 ## Settings
 

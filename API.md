@@ -200,7 +200,9 @@ terminated.
 The states are Pocket's own (`TTSModel.get_state_for_audio_prompt`), less the `pad` entry the Python state also has
 (always zero for one voice; the browser has none). Several files merge into one by adding their voice counts and
 appending their records after the 9-byte header. A state belongs to the model it was made with: loading it into
-another model gives wrong speech, or none.
+another model gives wrong speech, or none. The studio does this for each model, into `pocket/<model>/voices.bin` in the voices
+folder (served at `GET /voices/pocket/<model>/voices.bin`), naming each record `site:<voice id>`; the reader loads that
+file.
 
 ---
 
