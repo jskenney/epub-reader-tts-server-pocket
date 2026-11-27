@@ -1,0 +1,114 @@
+# Pocket TTS (Kyutai) voice server for the EPUB reader's "Server voice" (https://github.com/jskenney/epub-reader), with
+# the same API as epub-reader-tts-server (Breeze TTS 2), epub-reader-tts-server-zonos3 and
+# epub-reader-tts-server-reverb: see API.md.
+#
+#   1. Build and start (the first start downloads the English model, about 230 MB, into ./models):
+#        docker compose up -d --build
+#      Without an NVIDIA GPU (speech-to-text then runs on the CPU):
+#        docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+#   2. On your web server, proxy /tts/ to http://<this host>:7860/, /tts-voices/ to http://<this host>:7861/voices/
+#      and /tts-studio/ to http://<this host>:7861/ (see nginx.conf.example / Caddyfile.example).
+#   3. Open https://<your site>/tts-studio/ to try text, pick catalog voices and create your own.
+#
+# Pocket's weights are CC BY 4.0 (attribution: "Pocket TTS by Kyutai"). Cloning a voice from your own clip needs the
+# gated weights: accept the terms at https://huggingface.co/kyutai/pocket-tts and set HF_TOKEN (README, "Set up").
+# Pocket runs on the CPU; only the speech-to-text service (asr) uses the GPU. The API listens on port 7860 on all
+# interfaces (0.0.0.0).
+services:
+  # Pocket TTS answering the reader's API (API.md): what the website proxies /tts/ to. CPU only.
+  pocket:
+    build:
+      context: ./pocket
+      args:
+        # PyTorch's CPU build. (For an NVIDIA GPU: https://download.pytorch.org/whl/cu128 and POCKET_DEVICE=cuda,
+        # plus a GPU reservation as asr has; README, "On an NVIDIA GPU".)
+        TORCH_INDEX: ${POCKET_TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+    image: pocket-tts-server
+    environment:
+      # A Hugging Face token whose account has accepted kyutai/pocket-tts's terms: voice cloning from clips.
+      # Without one, the catalog voices and voices with exported states still work.
+      HF_TOKEN: ${HF_TOKEN:-}
+      # 1 if downloads from the Hub stall (it turns off Hugging Face's Xet transfer).
+      HF_HUB_DISABLE_XET: ${HF_HUB_DISABLE_XET:-}
+      # The model for each language (english_2026-04 is the browser's English model, so server and browser
+      # voices match; english_2026-10 and the *_24l variants are the others).
+      POCKET_MODEL_EN: ${POCKET_MODEL_EN:-english_2026-04}
+      POCKET_MODEL_DE: ${POCKET_MODEL_DE:-german}
+      POCKET_MODEL_FR: ${POCKET_MODEL_FR:-french}
+      POCKET_MODEL_ES: ${POCKET_MODEL_ES:-spanish}
+      POCKET_MODEL_IT: ${POCKET_MODEL_IT:-italian}
+      POCKET_MODEL_PT: ${POCKET_MODEL_PT:-portuguese}
+      POCKET_MODEL_NL: ${POCKET_MODEL_NL:-dutch}
+      # Language models kept loaded at once (each about 450 MB of memory).
+      POCKET_MAX_MODELS: ${POCKET_MAX_MODELS:-2}
+      POCKET_DEVICE: ${POCKET_DEVICE:-cpu}
+      POCKET_THREADS: ${POCKET_THREADS:-}
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-en}
+    ports:
+      - "7860:7860"
+    volumes:
+      - ${POCKET_MODELS_DIR:-./models}:/models
+      # The voices, read-only: a saved voice whose clip this server can't clone (no HF_TOKEN) is spoken from its
+      # exported state, if the studio made one.
+      - ${TTS_VOICES_DIR:-./tts-voices}:/data/voices:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7860/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10m
+
+  # Voice studio: try text, pick catalog voices, record / upload voices, pick clips from long recordings, manage
+  # voices and make their browser voices. It also serves the voices to the reader (the website proxies /tts-voices/
+  # to its /voices/). Doesn't need the GPU.
+  studio:
+    build: ./studio
+    image: pocket-studio
+    environment:
+      TTS_URL: http://pocket:7860
+      ASR_URL: http://asr:7862
+      # The path your web server serves the studio at. Set to "" to open it directly on port 7861.
+      STUDIO_ROOT_PATH: ${STUDIO_ROOT_PATH:-/tts-studio}
+      # The models to make browser voices for (the reader's in-browser Pocket bundles); "" for none.
+      POCKET_BROWSER_BUNDLES: ${POCKET_BROWSER_BUNDLES-english_2026-04,german,italian,portuguese,spanish,french}
+    ports:
+      - "7861:7861"
+    volumes:
+      # The voices (voices.json, the reference clips and the browser voices), kept in ./tts-voices on this machine.
+      - ${TTS_VOICES_DIR:-./tts-voices}:/data/voices
+      # Long recordings uploaded to pick voice clips from (with their transcripts), kept until you delete them.
+      - ${TTS_SOURCES_DIR:-./tts-sources}:/data/sources
+    depends_on:
+      - pocket
+      - asr
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7861/health"]
+      interval: 30s
+      timeout: 5s
+
+  # Speech-to-text for the studio's "From a long recording" tab: English Whisper (large-v3-turbo) with word
+  # timestamps. Loads the model (about 2 GB of GPU memory) on the first transcription and frees it after 10 idle
+  # minutes. Only the studio talks to it, so no port is published. The only service that uses the GPU: without
+  # one, add docker-compose.cpu.yml (above), which runs it on the CPU (much slower).
+  asr:
+    build: ./asr
+    image: pocket-asr
+    environment:
+      ASR_MODEL: ${ASR_MODEL:-openai/whisper-large-v3-turbo}
+      ASR_IDLE_UNLOAD: ${ASR_IDLE_UNLOAD:-600}
+      ASR_BATCH: ${ASR_BATCH:-8}
+    volumes:
+      - ${ASR_MODELS_DIR:-./asr-models}:/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7862/health"]
+      interval: 30s
+      timeout: 5s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

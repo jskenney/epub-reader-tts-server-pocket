@@ -1,0 +1,10 @@
+# For a machine without an NVIDIA GPU: speech-to-text (asr, the only service that uses the GPU) runs on the CPU.
+# Pocket itself always runs on the CPU. Use it with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+# (Needs Docker Compose 2.24 or later, for !reset.)
+services:
+  asr:
+    environment:
+      ASR_DEVICE: cpu
+      ASR_BATCH: ${ASR_BATCH:-1}
+    deploy: !reset null

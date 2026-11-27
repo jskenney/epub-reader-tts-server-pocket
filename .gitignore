@@ -1,0 +1,14 @@
+# Pocket's model files (downloaded on first use), generated voice clips and uploads
+/models/
+tts-voices/
+tts-sources/
+asr-models/
+*.pcm
+# The Mac setup (mac/setup.sh): the Python environments, logs and local settings
+mac/.venv/
+mac/logs/
+mac/settings.env
+__pycache__/
+.pytest_cache/
+# Settings for docker compose, which may hold HF_TOKEN
+.env

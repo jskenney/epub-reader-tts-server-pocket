@@ -1,0 +1,8 @@
+# Versions this was tested with. torch comes from PyTorch's CPU index (pocket/Dockerfile passes it; from PyPI, Linux
+# gets the CUDA build, several GB, which Pocket doesn't need). On a Mac, PyPI's torch is the right one.
+pocket-tts==4.0.1
+torch==2.15.0
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34
+numpy>=2,<3
